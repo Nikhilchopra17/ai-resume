@@ -88,11 +88,22 @@ router.post('/:id/duplicate', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   const resume = await findOwned(req)
   if (!resume) return res.status(404).json({ message: 'Resume not found' })
-  if (resume.isBase) {
-    return res.status(400).json({ message: 'The base resume cannot be deleted' })
+
+  const count = await Resume.countDocuments({ user: req.user.id })
+  if (count === 1) {
+    return res.status(400).json({ message: 'You need to keep at least one resume' })
   }
+
   await resume.deleteOne()
-  res.json({ message: 'Deleted' })
+
+  let newBaseId
+  if (resume.isBase) {
+    const next = await Resume.findOne({ user: req.user.id }).sort({ updatedAt: -1 })
+    await Resume.updateOne({ _id: next._id }, { isBase: true }, { timestamps: false })
+    newBaseId = next.id
+  }
+
+  res.json({ message: 'Deleted', newBaseId })
 })
 
 export default router

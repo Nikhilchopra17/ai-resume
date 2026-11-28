@@ -77,14 +77,18 @@ export function AppProvider({ children }) {
   }
 
   const deleteResumeVersion = async (id) => {
-    await api(`/resumes/${id}`, { method: 'DELETE' })
-    setResumeVersions(prev => prev.filter(v => v.id !== id))
-    setResumeContent(prev => {
-      const next = { ...prev }
-      delete next[id]
-      return next
-    })
-  }
+  const { newBaseId } = await api(`/resumes/${id}`, { method: 'DELETE' })
+  setResumeVersions(prev =>
+    prev
+      .filter(v => v.id !== id)
+      .map(v => (v.id === newBaseId ? { ...v, isBase: true } : v))
+  )
+  setResumeContent(prev => {
+    const next = { ...prev }
+    delete next[id]
+    return next
+  })
+}
 
   const value = {
     ready,

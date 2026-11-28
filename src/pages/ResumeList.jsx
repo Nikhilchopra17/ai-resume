@@ -1,17 +1,23 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppData } from '../context/AppContext'
+import { api } from '../api'
 
 function ResumeList() {
   const navigate = useNavigate()
-  const appData = useAppData()
-  const baseResumeId = appData.baseResumeId
-  // Safely extract context functions with common fallbacks
-  const resumeVersions = appData.resumeVersions || []
-  const deleteHandler = appData.deleteResumeVersion || appData.deleteResume || appData.removeResume
-  const duplicateHandler = appData.duplicateResumeVersion || appData.duplicateResume || appData.cloneResume
+  const {
+    resumeVersions,
+    resumeContent,
+    baseResumeId,
+    createResume,
+    updateResume,
+    duplicateResumeVersion,
+    deleteResumeVersion,
+  } = useAppData()
 
   const [filter, setFilter] = useState('all')
+  const [importing, setImporting] = useState(false)
+  const fileInput = useRef(null)
 
   const resumes = resumeVersions.filter(item => {
     if (filter === 'base') return item.isBase
@@ -19,28 +25,52 @@ function ResumeList() {
     return true
   })
 
-  const handleEdit = (id) => {
-    navigate(`/resume/edit?id=${id}`)
+  const handleImport = async (e) => {
+    const file = e.target.files[0]
+    e.target.value = ''
+    if (!file) return
+
+    setImporting(true)
+    try {
+      const form = new FormData()
+      form.append('resume', file)
+      const { content } = await api('/resumes/import', { method: 'POST', body: form })
+
+      const base = resumeContent[baseResumeId]
+      const baseIsEmpty = !base?.summary && !base?.experience?.length
+
+      if (baseIsEmpty) {
+        await updateResume(baseResumeId, { content })
+        navigate(`/resume/edit?id=${baseResumeId}`)
+      } else {
+        const name = `Imported - ${file.name.replace(/\.pdf$/i, '')}`
+        const created = await createResume({ name, content })
+        navigate(`/resume/edit?id=${created.id}`)
+      }
+    } catch (err) {
+      alert(err.message)
+    } finally {
+      setImporting(false)
+    }
   }
 
-  const handlePreview = (id) => {
-    navigate(`/resume/preview?id=${id}`)
+  const handleClone = async (item) => {
+    try {
+      const copy = await duplicateResumeVersion(item.id, `${item.name} (Copy)`)
+      navigate(`/resume/edit?id=${copy.id}`)
+    } catch (err) {
+      alert(err.message)
+    }
   }
 
- const handleClone = async (e, item) => {
-  e.stopPropagation()
+  const handleDelete = async (item) => {
+  const message = item.isBase
+    ? `"${item.name}" is your base resume. Another resume will become the base. Delete it?`
+    : `Are you sure you want to delete "${item.name}"?`
+  if (!window.confirm(message)) return
+
   try {
-    const copy = await duplicateHandler(item.id, `${item.name} (Copy)`)
-    navigate(`/resume/edit?id=${copy.id}`)
-  } catch (err) {
-    alert(err.message)
-  }
-}
- const handleDelete = async (e, item) => {
-  e.stopPropagation()
-  if (!window.confirm(`Are you sure you want to delete "${item.name}"?`)) return
-  try {
-    await deleteHandler(item.id)
+    await deleteResumeVersion(item.id)
   } catch (err) {
     alert(err.message)
   }
@@ -65,6 +95,23 @@ function ResumeList() {
           >
             Compare Variants
           </button>
+
+          <input
+            ref={fileInput}
+            type="file"
+            accept="application/pdf"
+            className="hidden"
+            onChange={handleImport}
+          />
+          <button
+            type="button"
+            disabled={importing}
+            onClick={() => fileInput.current.click()}
+            className="text-xs sm:text-sm px-3.5 py-2 border border-border text-ink hover:border-ink hover:bg-card transition-colors cursor-pointer disabled:opacity-60"
+          >
+            {importing ? 'Importing...' : 'Import PDF'}
+          </button>
+
           <button
             type="button"
             onClick={() => navigate(`/resume/edit?id=${baseResumeId}`)}
@@ -91,11 +138,7 @@ function ResumeList() {
             {type} (
             {type === 'all'
               ? resumeVersions.length
-              : resumeVersions.filter(r =>
-                  type === 'base'
-                    ? r.isBase
-                    : !r.isBase
-                ).length}
+              : resumeVersions.filter(r => (type === 'base' ? r.isBase : !r.isBase)).length}
             )
           </button>
         ))}
@@ -103,82 +146,79 @@ function ResumeList() {
 
       {/* Resumes Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {resumes.map(item => {
-          const isBase = item.isBase
-
-          return (
-            <div
-              key={item.id}
-              className="bg-card border border-border p-5 flex flex-col justify-between hover:border-ink/50 transition-all shadow-2xs group"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <span
-                    className={`text-[10px] px-2 py-0.5 border uppercase font-mono tracking-wider ${
-                      isBase
-                        ? 'bg-status-interview-bg text-status-interview-text border-status-interview-text/20 font-semibold'
-                        : 'bg-paper text-warmgray border-border'
-                    }`}
-                  >
-                    {isBase ? 'Base' : 'Tailored'}
-                  </span>
-                  <span className="text-[11px] text-warmgray">
-                    {item.updatedAt ? `Updated ${item.updatedAt}` : 'Recently edited'}
-                  </span>
-                </div>
-
-                <h2 className="font-serif text-base text-ink font-medium group-hover:text-accent transition-colors">
-                  {item.name}
-                </h2>
-
-                <p className="text-xs text-warmgray mt-1 line-clamp-2">
-                  {item.targetRole
-                    ? `Optimized for ${item.targetRole}`
-                    : 'Master base resume containing all core work history and metrics.'}
-                </p>
+        {resumes.map(item => (
+          <div
+            key={item.id}
+            className="bg-card border border-border p-5 flex flex-col justify-between hover:border-ink/50 transition-all shadow-2xs group"
+          >
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span
+                  className={`text-[10px] px-2 py-0.5 border uppercase font-mono tracking-wider ${
+                    item.isBase
+                      ? 'bg-status-interview-bg text-status-interview-text border-status-interview-text/20 font-semibold'
+                      : 'bg-paper text-warmgray border-border'
+                  }`}
+                >
+                  {item.isBase ? 'Base' : 'Tailored'}
+                </span>
+                <span className="text-[11px] text-warmgray">
+                  {item.updatedAt
+                    ? `Updated ${new Date(item.updatedAt).toLocaleDateString()}`
+                    : 'Recently edited'}
+                </span>
               </div>
 
-              {/* Action Buttons */}
-              <div className="mt-5 pt-3 border-t border-border flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleEdit(item.id)}
-                    className="text-ink hover:text-accent font-medium cursor-pointer"
-                  >
-                    Edit
-                  </button>
-                  <span className="text-border">|</span>
-                  <button
-                    type="button"
-                    onClick={() => handlePreview(item.id)}
-                    className="text-warmgray hover:text-ink cursor-pointer"
-                  >
-                    Preview
-                  </button>
-                  <span className="text-border">|</span>
-                  <button
-                    type="button"
-                    onClick={(e) => handleClone(e, item)}
-                    className="text-warmgray hover:text-ink cursor-pointer"
-                  >
-                    Clone
-                  </button>
-                </div>
+              <h2 className="font-serif text-base text-ink font-medium group-hover:text-accent transition-colors">
+                {item.name}
+              </h2>
 
-                {!isBase && (
-                  <button
-                    type="button"
-                    onClick={(e) => handleDelete(e, item)}
-                    className="text-status-rejected-text hover:underline cursor-pointer text-[11px]"
-                  >
-                    Delete
-                  </button>
-                )}
-              </div>
+              <p className="text-xs text-warmgray mt-1 line-clamp-2">
+                {item.tailoredFor
+                  ? `Tailored for ${item.tailoredFor}`
+                  : 'Master base resume containing all core work history and metrics.'}
+              </p>
             </div>
-          )
-        })}
+
+            {/* Action Buttons */}
+            <div className="mt-5 pt-3 border-t border-border flex items-center justify-between text-xs">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigate(`/resume/edit?id=${item.id}`)}
+                  className="text-ink hover:text-accent font-medium cursor-pointer"
+                >
+                  Edit
+                </button>
+                <span className="text-border">|</span>
+                <button
+                  type="button"
+                  onClick={() => navigate(`/resume/preview?id=${item.id}`)}
+                  className="text-warmgray hover:text-ink cursor-pointer"
+                >
+                  Preview
+                </button>
+                <span className="text-border">|</span>
+                <button
+                  type="button"
+                  onClick={() => handleClone(item)}
+                  className="text-warmgray hover:text-ink cursor-pointer"
+                >
+                  Clone
+                </button>
+              </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleDelete(item)}
+                  className="text-status-rejected-text hover:underline cursor-pointer text-[11px]"
+                >
+                  Delete
+                </button>
+              
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   )

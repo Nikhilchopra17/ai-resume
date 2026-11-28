@@ -13,8 +13,7 @@ const applicationSchema = new mongoose.Schema(
     },
     appliedOn: { type: Date, default: Date.now },
     matchScore: { type: Number, default: null },
-    jobDescription: { type: String, default: '' },
-  },
+    jobDescription: { type: String, default: '', maxlength: 10000 },  },
   { timestamps: true }
 )
 

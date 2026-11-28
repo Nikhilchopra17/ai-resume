@@ -70,7 +70,7 @@ function ApplicationDetails() {
       </div>
 
       <button
-         onClick={() => navigate(`/tailor?applicationId=${app.id}&resumeId=1`)}
+         onClick={() => navigate(`/tailor?applicationId=${app.id}`)}
           className="text-sm px-4 py-2 border border-accent text-accent hover:bg-accent hover:text-paper transition-colors"
       >
           Tailor resume for this role

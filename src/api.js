@@ -11,13 +11,15 @@ export function setToken(token) {
 
 export async function api(path, { method = 'GET', body } = {}) {
   const token = getToken()
+  const isForm = body instanceof FormData
+
   const res = await fetch(BASE_URL + path, {
     method,
     headers: {
-      ...(body && { 'Content-Type': 'application/json' }),
+      ...(body && !isForm && { 'Content-Type': 'application/json' }),
       ...(token && { Authorization: `Bearer ${token}` }),
     },
-    body: body && JSON.stringify(body),
+    body: isForm ? body : body && JSON.stringify(body),
   })
 
   const data = await res.json().catch(() => ({}))
