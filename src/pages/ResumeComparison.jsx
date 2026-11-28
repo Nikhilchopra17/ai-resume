@@ -6,8 +6,8 @@ function ResumeComparison() {
   const navigate = useNavigate()
   const { resumeVersions, getResumeContent } = useAppData()
 
-  const leftId = searchParams.get('left') || '1'
-  const rightId = searchParams.get('right') || '2'
+  const leftId = searchParams.get('left') || resumeVersions[0]?.id
+const rightId = searchParams.get('right') || resumeVersions[1]?.id
 
   const left = getResumeContent(leftId)
   const right = getResumeContent(rightId)

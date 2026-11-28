@@ -1,66 +1,43 @@
 import { createContext, useContext, useState, useEffect } from 'react'
+import { api, getToken, setToken } from '../api'
 
 const AuthContext = createContext(null)
 
-const DEFAULT_USER = {
-  id: 'usr_1',
-  name: 'Alex Morgan',
-  email: 'alex.morgan@example.com',
-  avatar: 'avatar_1',
-}
-
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    const saved = localStorage.getItem('ai_resume_user')
-    return saved ? JSON.parse(saved) : DEFAULT_USER
-  })
-
-  const [isAuthenticated, setIsAuthenticated] = useState(() => {
-    return localStorage.getItem('ai_resume_auth') === 'true'
-  })
+  const [user, setUser] = useState(null)
+  const [loading, setLoading] = useState(!!getToken())
 
   useEffect(() => {
-    localStorage.setItem('ai_resume_auth', String(isAuthenticated))
-    if (user) {
-      localStorage.setItem('ai_resume_user', JSON.stringify(user))
-    } else {
-      localStorage.removeItem('ai_resume_user')
-    }
-  }, [isAuthenticated, user])
+    if (!getToken()) return
+    api('/auth/me')
+      .then(setUser)
+      .catch(() => setToken(null))
+      .finally(() => setLoading(false))
+  }, [])
 
-  const login = (email, password) => {
-    const loggedUser = {
-      id: 'usr_' + Date.now(),
-      name: email.split('@')[0],
-      email: email,
-      avatar: 'avatar_1',
-    }
-    setUser(loggedUser)
-    setIsAuthenticated(true)
-    return true
+  const login = async (email, password) => {
+    const data = await api('/auth/login', { method: 'POST', body: { email, password } })
+    setToken(data.token)
+    setUser(data.user)
   }
 
-  const register = (name, email, password) => {
-    const newUser = {
-      id: 'usr_' + Date.now(),
-      name,
-      email,
-      avatar: 'avatar_1',
-    }
-    setUser(newUser)
-    setIsAuthenticated(true)
-    return true
+  const register = async (name, email, password) => {
+    const data = await api('/auth/register', { method: 'POST', body: { name, email, password } })
+    setToken(data.token)
+    setUser(data.user)
   }
 
   const logout = () => {
+    setToken(null)
     setUser(null)
-    setIsAuthenticated(false)
-    localStorage.removeItem('ai_resume_auth')
-    localStorage.removeItem('ai_resume_user')
   }
+  const updateProfile = async (fields) => {
+  const updated = await api('/auth/me', { method: 'PUT', body: fields })
+  setUser(updated)
+}
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated, login, register, logout }}>
+    <AuthContext.Provider value={{  user, isAuthenticated: !!user, loading, login, register, logout, updateProfile }}>
       {children}
     </AuthContext.Provider>
   )

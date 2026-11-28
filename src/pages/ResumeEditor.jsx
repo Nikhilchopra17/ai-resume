@@ -10,10 +10,10 @@ const templates = [
 ]
 
 function ResumeEditor() {
-  const { resumeVersions, setResumeVersions, getResumeContent, updateResumeContent } = useAppData()
+  const { resumeVersions, baseResumeId, getResumeContent, updateResume } = useAppData()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
-  const resumeId = searchParams.get('id') || '1'
+  const resumeId = searchParams.get('id') || baseResumeId
   const activeVersion = resumeVersions.find(item => String(item.id) === resumeId)
 
   const [resumeData, setResumeData] = useState(null)
@@ -34,14 +34,15 @@ function ResumeEditor() {
 
   const updateField = (field, value) => setResumeData(prev => ({ ...prev, [field]: value }))
 
-  const handleSave = () => {
-    updateResumeContent(resumeId, resumeData)
-    setResumeVersions(prev =>
-      prev.map(v => (String(v.id) === String(resumeId) ? { ...v, template } : v))
-    )
+  const handleSave = async () => {
+  try {
+    await updateResume(resumeId, { content: resumeData, template })
     setSaved(true)
     setTimeout(() => setSaved(false), 2000)
+  } catch (err) {
+    alert(err.message)
   }
+}
 
   // Reorder utility for drag and drop
   const reorderList = (listKey, sourceIndex, targetIndex) => {

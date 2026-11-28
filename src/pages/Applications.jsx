@@ -40,26 +40,28 @@ function Applications() {
     return matchesStatus && matchesSearch
   })
 
-  const handleCreateApplication = (event) => {
-    event.preventDefault()
-    if (!companyName.trim() || !roleTitle.trim()) return
+ const handleCreateApplication = async (event) => {
+  event.preventDefault()
+  if (!companyName.trim() || !roleTitle.trim()) return
 
-    const newApplicationItem = {
-      id: Date.now(),
+  try {
+    await addApplication({
       company: companyName.trim(),
       role: roleTitle.trim(),
       status: applicationStatus,
-      appliedOn: new Date().toISOString().slice(0, 10),
       matchScore: Number(initialMatchScore) || 70,
-    }
-
-    addApplication(newApplicationItem)
-    setCompanyName('')
-    setRoleTitle('')
-    setApplicationStatus('Applied')
-    setInitialMatchScore(75)
-    setIsModalOpen(false)
+    })
+  } catch (err) {
+    alert(err.message)
+    return
   }
+
+  setCompanyName('')
+  setRoleTitle('')
+  setApplicationStatus('Applied')
+  setInitialMatchScore(75)
+  setIsModalOpen(false)
+}
 
   return (
     <div>

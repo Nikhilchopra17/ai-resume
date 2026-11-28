@@ -1,173 +1,110 @@
-import { createContext, useContext, useState, useEffect } from 'react'
-import { applications as initialApplications } from '../data/applications'
-import { resumeVersions as initialResumeVersions, resumeContent as initialResumeContent } from '../data/resume'
+import { createContext, useContext, useState, useEffect, useCallback } from 'react'
+import { api } from '../api'
+import { useAuth } from './AuthContext'
 
 const AppContext = createContext(null)
 
-const STORAGE_KEYS = {
-  APPLICATIONS: 'ai_resume_applications',
-  RESUME_VERSIONS: 'ai_resume_versions',
-  RESUME_CONTENT: 'ai_resume_content',
-  USER_PROFILE: 'ai_resume_user_profile',
-}
-
-const defaultUserProfile = {
-  name: 'Alex Morgan',
-  email: 'alex.morgan@email.com',
-  location: 'Austin, TX',
-  title: 'Frontend Engineer',
-  bio: 'Frontend engineer building React applications, focused on performance and accessibility.',
-  avatar: 'avatar_1',
-}
-
-function loadInitialState(storageKey, fallbackData) {
-  try {
-    const savedItem = localStorage.getItem(storageKey)
-    if (savedItem !== null) {
-      return JSON.parse(savedItem)
-    }
-  } catch (error) {
-    console.error(`Failed to load ${storageKey} from localStorage:`, error)
-  }
-  return fallbackData
+function toVersion({ content, ...meta }) {
+  return { ...meta, updatedOn: meta.updatedAt }
 }
 
 export function AppProvider({ children }) {
-  const [applications, setApplications] = useState(() =>
-    loadInitialState(STORAGE_KEYS.APPLICATIONS, initialApplications)
-  )
+  const { user } = useAuth()
+  const userId = user?.id
 
-  const [resumeVersions, setResumeVersions] = useState(() =>
-    loadInitialState(STORAGE_KEYS.RESUME_VERSIONS, initialResumeVersions)
-  )
-
-  const [resumeContent, setResumeContent] = useState(() =>
-    loadInitialState(STORAGE_KEYS.RESUME_CONTENT, initialResumeContent)
-  )
-
-  const [userProfile, setUserProfile] = useState(() =>
-    loadInitialState(STORAGE_KEYS.USER_PROFILE, defaultUserProfile)
-  )
+  const [applications, setApplications] = useState([])
+  const [resumeVersions, setResumeVersions] = useState([])
+  const [resumeContent, setResumeContent] = useState({})
+  const [loadResult, setLoadResult] = useState({ userId: null, failed: false })
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.APPLICATIONS, JSON.stringify(applications))
-  }, [applications])
+    if (!userId) return
+    Promise.all([api('/applications'), api('/resumes')])
+      .then(([apps, resumes]) => {
+        setApplications(apps)
+        setResumeVersions(resumes.map(toVersion))
+        setResumeContent(Object.fromEntries(resumes.map(r => [r.id, r.content])))
+        setLoadResult({ userId, failed: false })
+      })
+      .catch(() => setLoadResult({ userId, failed: true }))
+  }, [userId])
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.RESUME_VERSIONS, JSON.stringify(resumeVersions))
-  }, [resumeVersions])
+  const ready = !!userId && loadResult.userId === userId && !loadResult.failed
+  const failed = !!userId && loadResult.userId === userId && loadResult.failed
+  const baseResumeId = resumeVersions.find(v => v.isBase)?.id
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.RESUME_CONTENT, JSON.stringify(resumeContent))
-  }, [resumeContent])
+  const getApplication = (id) => applications.find(a => String(a.id) === String(id))
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(userProfile))
-  }, [userProfile])
+  const addApplication = async (fields) => {
+    const created = await api('/applications', { method: 'POST', body: fields })
+    setApplications(prev => [created, ...prev])
+    return created
+  }
 
-  const deleteResumeVersion = (id) => {
-    setResumeVersions(prev => prev.filter(r => String(r.id) !== String(id)))
+  const updateApplication = async (id, fields) => {
+    const updated = await api(`/applications/${id}`, { method: 'PUT', body: fields })
+    setApplications(prev => prev.map(a => (a.id === updated.id ? updated : a)))
+  }
+
+  const deleteApplication = async (id) => {
+    await api(`/applications/${id}`, { method: 'DELETE' })
+    setApplications(prev => prev.filter(a => a.id !== id))
+  }
+
+  const getResumeContent = useCallback((id) => resumeContent[id], [resumeContent])
+
+  const addResume = (resume) => {
+    setResumeVersions(prev => [toVersion(resume), ...prev])
+    setResumeContent(prev => ({ ...prev, [resume.id]: resume.content }))
+  }
+
+  const createResume = async (fields) => {
+    const created = await api('/resumes', { method: 'POST', body: fields })
+    addResume(created)
+    return created
+  }
+
+  const updateResume = async (id, fields) => {
+    const updated = await api(`/resumes/${id}`, { method: 'PUT', body: fields })
+    setResumeVersions(prev => prev.map(v => (v.id === updated.id ? toVersion(updated) : v)))
+    setResumeContent(prev => ({ ...prev, [updated.id]: updated.content }))
+  }
+
+  const duplicateResumeVersion = async (id, name) => {
+    const copy = await api(`/resumes/${id}/duplicate`, { method: 'POST', body: { name } })
+    addResume(copy)
+    return copy
+  }
+
+  const deleteResumeVersion = async (id) => {
+    await api(`/resumes/${id}`, { method: 'DELETE' })
+    setResumeVersions(prev => prev.filter(v => v.id !== id))
     setResumeContent(prev => {
-      const updated = { ...prev }
-      delete updated[id]
-      return updated
+      const next = { ...prev }
+      delete next[id]
+      return next
     })
   }
 
-  const duplicateResumeVersion = (id, newName) => {
-    const source = (resumeVersions || []).find(r => String(r.id) === String(id)) || resumeVersions[0]
-    const newId = String(Date.now())
-    const newVersion = {
-      ...source,
-      id: newId,
-      name: newName || `${source?.name || 'Resume'} (Copy)`,
-      type: 'tailored',
-      updatedAt: 'Just now',
-    }
-
-    // Copy the resume content for the new ID
-    const sourceContent = resumeContent[id] || resumeContent['1'] || {}
-    setResumeContent(prev => ({
-      ...prev,
-      [newId]: JSON.parse(JSON.stringify(sourceContent)),
-    }))
-
-    setResumeVersions(prev => [newVersion, ...prev])
-    return newVersion
-  }
-
-  const getApplication = (targetApplicationId) => {
-    return applications.find(
-      applicationItem => String(applicationItem.id) === String(targetApplicationId)
-    )
-  }
-
-  const getResumeContent = (targetResumeId) => {
-    return resumeContent[targetResumeId] || resumeContent['1']
-  }
-
-  const updateResumeContent = (targetResumeId, updatedContent) => {
-    setResumeContent(previousContent => ({
-      ...previousContent,
-      [targetResumeId]: {
-        ...previousContent[targetResumeId],
-        ...updatedContent,
-      },
-    }))
-  }
-
-  const addApplication = (newApplication) => {
-    setApplications(previousApplications => [newApplication, ...previousApplications])
-  }
-
-  const updateApplication = (targetApplicationId, updatedFields) => {
-    setApplications(previousApplications =>
-      previousApplications.map(applicationItem =>
-        String(applicationItem.id) === String(targetApplicationId)
-          ? { ...applicationItem, ...updatedFields }
-          : applicationItem
-      )
-    )
-  }
-
-  const deleteApplication = (targetApplicationId) => {
-    setApplications(previousApplications =>
-      previousApplications.filter(
-        applicationItem => String(applicationItem.id) !== String(targetApplicationId)
-      )
-    )
-  }
-
-  const updateUserProfile = (updatedProfileFields) => {
-    setUserProfile(previousProfile => ({
-      ...previousProfile,
-      ...updatedProfileFields,
-    }))
-  }
-
-  const contextValue = {
+  const value = {
+    ready,
+    failed,
     applications,
-    setApplications,
+    getApplication,
     addApplication,
     updateApplication,
     deleteApplication,
     resumeVersions,
-    setResumeVersions,
     resumeContent,
-    updateResumeContent,
-    getApplication,
+    baseResumeId,
     getResumeContent,
-    userProfile,
-    updateUserProfile,
-    deleteResumeVersion,
+    createResume,
+    updateResume,
     duplicateResumeVersion,
+    deleteResumeVersion,
   }
 
-  return (
-    <AppContext.Provider value={contextValue}>
-      {children}
-    </AppContext.Provider>
-  )
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>
 }
 
 export function useAppData() {

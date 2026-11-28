@@ -9,12 +9,20 @@ function Register() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
-  const handleSubmit = (e) => {
+ const handleSubmit = async (e) => {
     e.preventDefault()
-    if (!name || !email || !password) return
-    register(name, email, password)
-    navigate('/dashboard', { replace: true })
+    setError('')
+    setSubmitting(true)
+    try {
+      await register(name, email, password)
+      navigate('/dashboard', { replace: true })
+    } catch (err) {
+      setError(err.message)
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -59,18 +67,20 @@ function Register() {
             <input
               type="password"
               required
+              minLength={8}
               placeholder="••••••••"
               value={password}
               onChange={e => setPassword(e.target.value)}
               className="w-full border border-border px-3 py-2 text-sm bg-paper text-ink focus:outline-none focus:border-accent"
             />
           </div>
-
+        {error && <p className="text-xs text-red-600">{error}</p>}
           <button
             type="submit"
-            className="w-full py-2.5 border border-accent bg-accent text-paper hover:opacity-90 text-sm font-medium transition-opacity cursor-pointer shadow-xs mt-2"
+            disabled={submitting}
+            className="w-full py-2.5 border border-accent bg-accent text-paper hover:opacity-90 text-sm font-medium transition-opacity cursor-pointer shadow-xs mt-2 disabled:opacity-60"
           >
-            Create account →
+            {submitting ? 'Creating account...' : 'Create account →'}
           </button>
         </form>
 

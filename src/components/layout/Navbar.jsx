@@ -1,13 +1,11 @@
 import { useState, useRef, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
-import { useAppData } from '../../context/AppContext'
 import { useTheme } from '../../hooks/useTheme'
 import { getAvatarSrc } from '../../data/avatars'
 
 function Navbar() {
-  const { logout } = useAuth()
-  const { userProfile } = useAppData()
+  const {user,logout } = useAuth()
   const [theme, toggleTheme] = useTheme()
   const [isOpen, setIsOpen] = useState(false)
   const menuRef = useRef(null)
@@ -29,8 +27,7 @@ function Navbar() {
     navigate('/login')
   }
 
-  const avatarUrl = getAvatarSrc(userProfile?.avatar)
-
+  const avatarUrl = getAvatarSrc(user?.avatar)
   return (
     <header className="h-16 border-b border-border bg-card/80 backdrop-blur-md px-6 flex items-center justify-between sticky top-0 z-40">
       <Link to="/dashboard" className="flex items-center gap-2">
@@ -64,9 +61,8 @@ function Navbar() {
           {isOpen && (
             <div className="absolute right-0 mt-2 w-48 bg-card border border-border rounded-xs shadow-lg py-1.5 z-50 text-xs animate-in fade-in zoom-in-95 duration-100">
               <div className="px-3.5 py-2 border-b border-border">
-                <div className="font-medium text-ink truncate">{userProfile?.name || 'Alex Morgan'}</div>
-                <div className="text-[11px] text-warmgray truncate mt-0.5">{userProfile?.email || 'alex@example.com'}</div>
-              </div>
+                <div className="font-medium text-ink truncate">{user?.name}</div>
+                <div className="text-[11px] text-warmgray truncate mt-0.5">{user?.email}</div>              </div>
 
               <Link
                 to="/settings?tab=profile"

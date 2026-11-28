@@ -29,16 +29,10 @@ function generateTailoredChanges(companyName, roleTitle) {
 function TailorResume() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
-  const {
-    getApplication,
-    resumeVersions,
-    setResumeVersions,
-    resumeContent,
-    updateResumeContent,
-  } = useAppData()
+  const { getApplication, baseResumeId, resumeContent, createResume } = useAppData()
 
   const applicationId = searchParams.get('applicationId')
-  const resumeId = searchParams.get('resumeId') || '1'
+  const resumeId = searchParams.get('resumeId') || baseResumeId
 
   const activeApplication = getApplication(applicationId)
   const sourceResumeContent = resumeContent[resumeId]
@@ -60,44 +54,39 @@ function TailorResume() {
     }, 1400)
   }
 
-  const handleSaveAsNewResumeVersion = () => {
-    const existingVersionIds = resumeVersions.map(version => Number(version.id) || 0)
-    const nextResumeVersionId = Math.max(...existingVersionIds, 0) + 1
+  const handleSaveAsNewResumeVersion = async () => {
+  const clonedResumeContent = structuredClone(sourceResumeContent)
 
-    const clonedResumeContent = structuredClone(sourceResumeContent)
+  if (tailorSuggestions) {
+    clonedResumeContent.summary = tailorSuggestions.summaryAdjustment
 
-    if (tailorSuggestions) {
-      clonedResumeContent.summary = tailorSuggestions.summaryAdjustment
+    const mergedSkills = new Set([
+      ...clonedResumeContent.skills,
+      ...tailorSuggestions.recommendedSkills,
+    ])
+    clonedResumeContent.skills = Array.from(mergedSkills)
 
-      const mergedSkills = new Set([
-        ...clonedResumeContent.skills,
-        ...tailorSuggestions.recommendedSkills,
-      ])
-      clonedResumeContent.skills = Array.from(mergedSkills)
-
-      if (clonedResumeContent.experience.length > 0) {
-        const primaryPosition = clonedResumeContent.experience[0]
-        primaryPosition.bullets = [
-          tailorSuggestions.bulletModifications[0].suggestedText,
-          tailorSuggestions.bulletModifications[1].suggestedText,
-          ...primaryPosition.bullets.slice(2),
-        ]
-      }
+    if (clonedResumeContent.experience.length > 0) {
+      const primaryPosition = clonedResumeContent.experience[0]
+      primaryPosition.bullets = [
+        tailorSuggestions.bulletModifications[0].suggestedText,
+        tailorSuggestions.bulletModifications[1].suggestedText,
+        ...primaryPosition.bullets.slice(2),
+      ]
     }
-
-    const newResumeVersionRecord = {
-      id: nextResumeVersionId,
-      name: `Tailored for ${activeApplication.company}`,
-      updatedOn: new Date().toISOString().slice(0, 10),
-      isBase: false,
-      tailoredFor: `${activeApplication.company} — ${activeApplication.role}`,
-    }
-
-    setResumeVersions(previousVersions => [...previousVersions, newResumeVersionRecord])
-    updateResumeContent(nextResumeVersionId, clonedResumeContent)
-
-    navigate(`/resume/editor?id=${nextResumeVersionId}`)
   }
+
+  try {
+    const created = await createResume({
+      name: `Tailored for ${activeApplication.company}`,
+      tailoredFor: `${activeApplication.company} — ${activeApplication.role}`,
+      content: clonedResumeContent,
+    })
+    navigate(`/resume/editor?id=${created.id}`)
+  } catch (err) {
+    alert(err.message)
+  }
+}
 
   if (!activeApplication || !sourceResumeContent) {
     return <p className="text-warmgray">Missing application or resume data.</p>

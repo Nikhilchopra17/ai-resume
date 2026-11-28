@@ -5,7 +5,7 @@ import { useAppData } from '../context/AppContext'
 function ResumeList() {
   const navigate = useNavigate()
   const appData = useAppData()
-
+  const baseResumeId = appData.baseResumeId
   // Safely extract context functions with common fallbacks
   const resumeVersions = appData.resumeVersions || []
   const deleteHandler = appData.deleteResumeVersion || appData.deleteResume || appData.removeResume
@@ -14,8 +14,8 @@ function ResumeList() {
   const [filter, setFilter] = useState('all')
 
   const resumes = resumeVersions.filter(item => {
-    if (filter === 'base') return item.type === 'base' || item.id === '1' || item.id === 1
-    if (filter === 'tailored') return item.type === 'tailored' || (item.id !== '1' && item.id !== 1)
+    if (filter === 'base') return item.isBase
+    if (filter === 'tailored') return !item.isBase
     return true
   })
 
@@ -27,28 +27,24 @@ function ResumeList() {
     navigate(`/resume/preview?id=${id}`)
   }
 
-  const handleClone = (e, item) => {
-    e.stopPropagation()
-    if (typeof duplicateHandler === 'function') {
-      const copy = duplicateHandler(item.id, `${item.name} (Copy)`)
-      if (copy && copy.id) {
-        navigate(`/resume/edit?id=${copy.id}`)
-      }
-    } else {
-      console.warn('Duplicate/Clone function not found in AppContext')
-    }
+ const handleClone = async (e, item) => {
+  e.stopPropagation()
+  try {
+    const copy = await duplicateHandler(item.id, `${item.name} (Copy)`)
+    navigate(`/resume/edit?id=${copy.id}`)
+  } catch (err) {
+    alert(err.message)
   }
-
-  const handleDelete = (e, item) => {
-    e.stopPropagation()
-    if (window.confirm(`Are you sure you want to delete "${item.name}"?`)) {
-      if (typeof deleteHandler === 'function') {
-        deleteHandler(item.id)
-      } else {
-        console.warn('Delete function not found in AppContext')
-      }
-    }
+}
+ const handleDelete = async (e, item) => {
+  e.stopPropagation()
+  if (!window.confirm(`Are you sure you want to delete "${item.name}"?`)) return
+  try {
+    await deleteHandler(item.id)
+  } catch (err) {
+    alert(err.message)
   }
+}
 
   return (
     <div className="space-y-6">
@@ -71,7 +67,7 @@ function ResumeList() {
           </button>
           <button
             type="button"
-            onClick={() => navigate('/resume/edit?id=1')}
+            onClick={() => navigate(`/resume/edit?id=${baseResumeId}`)}
             className="text-xs sm:text-sm px-4 py-2 border border-accent bg-accent text-paper hover:opacity-90 transition-opacity cursor-pointer font-medium"
           >
             + Create / Edit Base
@@ -97,8 +93,8 @@ function ResumeList() {
               ? resumeVersions.length
               : resumeVersions.filter(r =>
                   type === 'base'
-                    ? r.type === 'base' || r.id === '1' || r.id === 1
-                    : r.type === 'tailored' || (r.id !== '1' && r.id !== 1)
+                    ? r.isBase
+                    : !r.isBase
                 ).length}
             )
           </button>
@@ -108,7 +104,7 @@ function ResumeList() {
       {/* Resumes Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {resumes.map(item => {
-          const isBase = item.type === 'base' || item.id === '1' || item.id === 1
+          const isBase = item.isBase
 
           return (
             <div

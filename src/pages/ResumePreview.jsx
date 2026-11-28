@@ -8,9 +8,9 @@ const availableTemplates = ['classic', 'modern', 'minimal', 'technical']
 function ResumePreview() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
-  const { resumeVersions, getResumeContent } = useAppData()
+ const { resumeVersions, baseResumeId, getResumeContent } = useAppData()
 
-  const resumeId = searchParams.get('id') || '1'
+ const resumeId = searchParams.get('id') || baseResumeId
   const activeVersion = resumeVersions.find(item => String(item.id) === resumeId)
   const resumeDetails = getResumeContent(resumeId)
 

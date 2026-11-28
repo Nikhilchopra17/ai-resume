@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useAppData } from '../../context/AppContext'
+import { useAuth } from '../../context/AuthContext'
 import { AVATAR_LIST, getAvatarSrc } from '../../data/avatars'
 
 const FIELDS = [
@@ -10,21 +10,27 @@ const FIELDS = [
 ]
 
 function ProfileTab() {
-  const { userProfile, updateUserProfile } = useAppData()
-  const [form, setForm] = useState(userProfile)
-  const [showPicker, setShowPicker] = useState(false)
-  const [saved, setSaved] = useState(false)
+const { user, updateProfile } = useAuth()
+const [form, setForm] = useState(user)
+const [error, setError] = useState('')
+const [showPicker, setShowPicker] = useState(false)
+const [saved, setSaved] = useState(false)
 
   const setField = (key, val) => {
     setForm(prev => ({ ...prev, [key]: val }))
     setSaved(false)
   }
 
-  const handleSave = () => {
-    updateUserProfile(form)
+  const handleSave = async () => {
+  try {
+    await updateProfile(form)
+    setError('')
     setSaved(true)
     setTimeout(() => setSaved(false), 2000)
+  } catch (err) {
+    setError(err.message)
   }
+}
 
   const activeAvatarSrc = getAvatarSrc(form.avatar)
   const activeLabel = AVATAR_LIST.find(a => a.id === form.avatar)?.label || 'Alex (Minimal)'
@@ -121,6 +127,7 @@ function ProfileTab() {
           Save changes
         </button>
         {saved && <span className="text-xs text-status-offer-text font-medium">✓ Changes saved</span>}
+        {error && <p className="text-xs text-red-600">{error}</p>}
       </div>
     </div>
   )
