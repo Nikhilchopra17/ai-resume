@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+@theme{
+  --font-serif: 'Lora', serif;
+  --font-sans: 'Inter', sans-serif;
+
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-warmgray: var(--warmgray);
+  --color-border: var(--border-color);
+  --color-accent: var(--accent);
+
+  --color-status-applied-bg: var(--status-applied-bg);
+  --color-status-applied-text: var(--status-applied-text);
+  --color-status-interview-bg: var(--status-interview-bg);
+  --color-status-interview-text: var(--status-interview-text);
+  --color-status-offer-bg: var(--status-offer-bg);
+  --color-status-offer-text: var(--status-offer-text);
+  --color-status-rejected-bg: var(--status-rejected-bg);
+  --color-status-rejected-text: var(--status-rejected-text);
+}
+
+:root {
+  --paper: #FCFCFA;
+  --card: #FAF9F6;
+  --ink: #1E1E1E;
+  --warmgray: #8A8A85;
+  --border-color: #EAE8E2;
+  --accent: #D8583F;
+
+  --status-applied-bg: #F0E9DC;
+  --status-applied-text: #8A6A2F;
+  --status-interview-bg: #E5EEEE;
+  --status-interview-text: #2A5259;
+  --status-offer-bg: #E7EFE7;
+  --status-offer-text: #3A5C3C;
+  --status-rejected-bg: #F5E3DE;
+  --status-rejected-text: #8A3D26;
+}
+
+.dark {
+  --paper: #191B1F;
+  --card: #232529;
+  --ink: #EDEAE3;
+  --warmgray: #8A8681;
+  --border-color: #2E3136;
+  --accent: #E8A33D;
+
+  --status-applied-bg: #3A331F;
+  --status-applied-text: #E8C374;
+  --status-interview-bg: #263444;
+  --status-interview-text: #A9D0F5;
+  --status-offer-bg: #223A28;
+  --status-offer-text: #9BD4A6;
+  --status-rejected-bg: #3E2622;
+  --status-rejected-text: #EBA894;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--paper);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--warmgray);
+  opacity: 1;
+}
+
+input:focus,
+textarea:focus {
+  background-color: var(--card);
+}
+
+html, body {
+  overflow-x: hidden;
+}
+
+button {
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.page-fade {
+  animation: fadeIn 0.2s ease;
+}
+
+/* Print Specific Optimizations */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  header,
+  aside,
+  .no-print {
+    display: none !important;
+  }
+
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+  }
+
+  .print-document {
+    border: none !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+}

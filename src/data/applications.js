@@ -1,0 +1,42 @@
+export const applications = [
+  {
+    id: 1,
+    company: 'Stripe',
+    role: 'Frontend Engineer',
+    status: 'Interview',
+    appliedOn: '2026-08-02',
+    matchScore: 82,
+  },
+  {
+    id: 2,
+    company: 'Notion',
+    role: 'Product Engineer',
+    status: 'Applied',
+    appliedOn: '2026-08-10',
+    matchScore: 74,
+  },
+  {
+    id: 3,
+    company: 'Vercel',
+    role: 'React Developer',
+    status: 'Rejected',
+    appliedOn: '2026-07-28',
+    matchScore: 65,
+  },
+  {
+    id: 4,
+    company: 'Linear',
+    role: 'UI Engineer',
+    status: 'Offer',
+    appliedOn: '2026-07-15',
+    matchScore: 91,
+  },
+  {
+    id: 5,
+    company: 'Figma',
+    role: 'Frontend Engineer',
+    status: 'Applied',
+    appliedOn: '2026-08-14',
+    matchScore: 78,
+  },
+]
