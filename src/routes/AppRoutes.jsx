@@ -15,6 +15,8 @@ import ResumeComparison from '../pages/ResumeComparison'
 import TailorResume from '../pages/TailorResume'
 import Settings from '../pages/Settings'
 
+import ExtensionConnect from '../pages/ExtensionConnect'
+
 function AppRoutes() {
   return (
     <Routes>
@@ -43,6 +45,7 @@ function AppRoutes() {
         <Route path="/resume/preview" element={<ResumePreview />} />
         <Route path="/resume/compare" element={<ResumeComparison />} />
         <Route path="/settings" element={<Settings />} />
+        <Route path="/extension/connect" element={<ExtensionConnect />} />
       </Route>
     </Routes>
   )

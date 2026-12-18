@@ -7,8 +7,7 @@ import { isText } from '../utils.js'
 const router = Router()
 router.use(requireAuth)
 
-const editable = ['company', 'role', 'status', 'appliedOn', 'matchScore', 'jobDescription']
-
+const editable = ['company', 'role', 'status', 'appliedOn', 'matchScore', 'jobDescription', 'jobUrl', 'source', 'location']
 function pickFields(body) {
   const data = {}
   for (const key of editable) {
@@ -60,6 +59,10 @@ router.put('/:id', async (req, res) => {
     (data.role !== undefined && !isText(data.role))
   ) {
     return res.status(400).json({ message: 'Company and role cannot be empty' })
+  }
+
+    if (data.status === 'Applied' && application.status === 'Saved' && data.appliedOn === undefined) {
+    data.appliedOn = new Date()
   }
 
   application.set(data)

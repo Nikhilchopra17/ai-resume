@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Tailorsume",
+  "version": "0.3.0",
+  "description": "Save jobs to Tailorsume while you browse",
+  "action": { "default_title": "Open Tailorsume" },
+  "side_panel": { "default_path": "sidepanel.html" },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": ["sidePanel", "scripting", "storage"],
+  "host_permissions": [
+    "*://*.linkedin.com/*",
+    "*://*.naukri.com/*",
+    "*://*.indeed.com/*",
+    "http://localhost:5000/*"
+  ],
+  "content_scripts": [
+    { "matches": ["http://localhost:5173/*"], "js": ["bridge.js"], "run_at": "document_start" }
+  ]
+}

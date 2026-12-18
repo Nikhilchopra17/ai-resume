@@ -1,0 +1,185 @@
+:root {
+  --paper: #fcfcfa;
+  --card: #faf9f6;
+  --ink: #1e1e1e;
+  --muted: #8a8a85;
+  --line: #eae8e2;
+  --accent: #d8583f;
+  --ok: #3a5c3c;
+  --err: #8a3d26;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #191b1f;
+    --card: #232529;
+    --ink: #edeae3;
+    --muted: #8a8681;
+    --line: #2e3136;
+    --accent: #e8a33d;
+    --ok: #9bd4a6;
+    --err: #eba894;
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: var(--ink);
+  font: 13px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+h1 { margin: 0; font: 500 19px Georgia, 'Times New Roman', serif; }
+p { margin: 0; }
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand { font: 600 17px Georgia, 'Times New Roman', serif; }
+.brand::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.tools { display: flex; gap: 14px; }
+
+#view { flex: 1; overflow-y: auto; padding: 16px; }
+
+button { font: inherit; cursor: pointer; }
+button:disabled { opacity: 0.5; cursor: default; }
+
+.text {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+.text:hover:not(:disabled) { color: var(--ink); }
+
+.primary {
+  padding: 9px 16px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--paper);
+  font-weight: 500;
+}
+.primary:hover:not(:disabled) { opacity: 0.9; }
+.primary.wide { width: 100%; margin-top: 4px; }
+
+.sub { color: var(--muted); margin-top: 2px; }
+
+.summary {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.job {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding: 12px 14px 12px 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line);
+  transition: border-color 0.15s, opacity 0.15s;
+}
+.job.on { border-left-color: var(--accent); }
+.job.done { opacity: 0.6; }
+.job input[type='checkbox'] { margin: 3px 0 0; accent-color: var(--accent); }
+
+.body { min-width: 0; }
+
+.field {
+  width: calc(100% + 8px);
+  margin: 0 -4px;
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.field:hover:not(:disabled) { border-color: var(--line); }
+.field:focus { outline: none; border-color: var(--accent); background: var(--paper); }
+.role { font: 600 14px Georgia, 'Times New Roman', serif; }
+.company { color: var(--muted); }
+
+.meta { margin-top: 4px; color: var(--muted); font-size: 12px; }
+.warn { color: var(--err); }
+
+.snippet {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.status { min-height: 0; margin-top: 4px; font-size: 12px; color: var(--muted); }
+.status:empty { display: none; }
+.status.ok { color: var(--ok); }
+.status.err { color: var(--err); }
+
+#bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+}
+#count { color: var(--muted); }
+#count a { color: var(--accent); }
+
+.note, .login { padding-top: 40px; text-align: center; }
+.note h1, .login h1 { margin-bottom: 8px; }
+.note p { color: var(--muted); }
+
+.login { text-align: left; padding-top: 24px; }
+.login .sub { margin-bottom: 16px; }
+.input {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+}
+.input:focus { outline: none; border-color: var(--accent); }
+.msg { min-height: 18px; margin-top: 8px; color: var(--err); }
+
+.spin {
+  width: 20px;
+  height: 20px;
+  margin: 0 auto 12px;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }

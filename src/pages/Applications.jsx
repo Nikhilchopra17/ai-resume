@@ -1,8 +1,11 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppData } from '../context/AppContext'
+import { api } from '../api'
+import SuccessStats from '../components/SuccessStats'
 
 const statusStyles = {
+  Saved: 'bg-status-saved-bg text-status-saved-text',
   Applied: 'bg-status-applied-bg text-status-applied-text',
   Interview: 'bg-status-interview-bg text-status-interview-text',
   Offer: 'bg-status-offer-bg text-status-offer-text',
@@ -10,58 +13,116 @@ const statusStyles = {
 }
 
 const statusBorderColors = {
+  Saved: 'var(--status-saved-text)',
   Applied: '#D9B368',
   Interview: '#2A5259',
   Offer: '#3A5C3C',
   Rejected: '#8A3D26',
 }
 
-const statusFilters = ['All', 'Applied', 'Interview', 'Offer', 'Rejected']
+const statusFilters = ['All', 'Saved', 'Applied', 'Interview', 'Offer', 'Rejected']
 
 function Applications() {
-  const { applications, addApplication } = useAppData()
+  const { applications, addApplication, replaceApplication, resumeVersions, baseResumeId } = useAppData()
+  const navigate = useNavigate()
+
   const [activeFilter, setActiveFilter] = useState('All')
   const [searchQuery, setSearchQuery] = useState('')
+  const [sortBy, setSortBy] = useState('recent')
   const [isModalOpen, setIsModalOpen] = useState(false)
 
   const [companyName, setCompanyName] = useState('')
   const [roleTitle, setRoleTitle] = useState('')
-  const [applicationStatus, setApplicationStatus] = useState('Applied')
-  const [initialMatchScore, setInitialMatchScore] = useState(75)
+  const [applicationStatus, setApplicationStatus] = useState('Saved')
+  const [jobUrl, setJobUrl] = useState('')
+  const [jobDescription, setJobDescription] = useState('')
 
-  const navigate = useNavigate()
+  const [scoreResumeId, setScoreResumeId] = useState('')
+  const activeScoreResumeId = scoreResumeId || baseResumeId || resumeVersions[0]?.id || ''
+  const [scoring, setScoring] = useState(null)
+  const [scoreMessage, setScoreMessage] = useState('')
+  const stopRef = useRef(false)
 
-  const filteredApplications = applications.filter(applicationItem => {
-    const matchesStatus =
-      activeFilter === 'All' || applicationItem.status === activeFilter
-    const matchesSearch =
-      applicationItem.company.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      applicationItem.role.toLowerCase().includes(searchQuery.toLowerCase())
-    return matchesStatus && matchesSearch
-  })
+  const unscored = applications.filter(a => a.matchScore == null)
+  const readyToScore = unscored.filter(a => a.jobDescription?.trim())
+  const missingDescription = unscored.length - readyToScore.length
 
- const handleCreateApplication = async (event) => {
-  event.preventDefault()
-  if (!companyName.trim() || !roleTitle.trim()) return
-
-  try {
-    await addApplication({
-      company: companyName.trim(),
-      role: roleTitle.trim(),
-      status: applicationStatus,
-      matchScore: Number(initialMatchScore) || 70,
+  const filteredApplications = applications
+    .filter(applicationItem => {
+      const matchesStatus = activeFilter === 'All' || applicationItem.status === activeFilter
+      const matchesSearch =
+        applicationItem.company.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        applicationItem.role.toLowerCase().includes(searchQuery.toLowerCase())
+      return matchesStatus && matchesSearch
     })
-  } catch (err) {
-    alert(err.message)
-    return
+    .sort((a, b) => {
+      if (sortBy === 'score') return (b.matchScore ?? -1) - (a.matchScore ?? -1)
+      if (sortBy === 'company') return a.company.localeCompare(b.company)
+      return new Date(b.appliedOn) - new Date(a.appliedOn)
+    })
+
+  const handleCreateApplication = async (event) => {
+    event.preventDefault()
+    if (!companyName.trim() || !roleTitle.trim()) return
+
+    try {
+      await addApplication({
+        company: companyName.trim(),
+        role: roleTitle.trim(),
+        status: applicationStatus,
+        jobUrl: jobUrl.trim(),
+        jobDescription,
+      })
+    } catch (err) {
+      alert(err.message === 'Invalid data' ? 'Enter a valid job link starting with http:// or https://' : err.message)
+      return
+    }
+
+    setCompanyName('')
+    setRoleTitle('')
+    setApplicationStatus('Saved')
+    setJobUrl('')
+    setJobDescription('')
+    setIsModalOpen(false)
   }
 
-  setCompanyName('')
-  setRoleTitle('')
-  setApplicationStatus('Applied')
-  setInitialMatchScore(75)
-  setIsModalOpen(false)
-}
+  const handleScoreAll = async () => {
+    const queue = readyToScore
+    stopRef.current = false
+    setScoreMessage('')
+    setScoring({ done: 0, total: queue.length })
+
+    let scored = 0
+    let stoppedBy = ''
+
+    for (let i = 0; i < queue.length; i++) {
+      if (stopRef.current) {
+        stoppedBy = 'stopped'
+        break
+      }
+      try {
+        const updated = await api('/ai/score', {
+          method: 'POST',
+          body: { applicationId: queue[i].id, resumeId: activeScoreResumeId },
+        })
+        replaceApplication(updated)
+        scored++
+      } catch (err) {
+        if (err.message.includes('Too many')) {
+          stoppedBy = 'hit the hourly limit'
+          break
+        }
+      }
+      setScoring({ done: i + 1, total: queue.length })
+    }
+
+    setScoring(null)
+    const failed = queue.length - scored
+    setScoreMessage(
+      `Scored ${scored} of ${queue.length}.` +
+        (stoppedBy ? ` Stopped: ${stoppedBy}.` : failed > 0 ? ` ${failed} failed, you can run it again.` : '')
+    )
+  }
 
   return (
     <div>
@@ -89,20 +150,79 @@ function Applications() {
         </div>
       </div>
 
-      <div className="flex gap-2 mb-5 overflow-x-auto pb-1 -mx-4 px-4 md:mx-0 md:px-0">
-        {statusFilters.map(filterLabel => (
-          <button
-            key={filterLabel}
-            onClick={() => setActiveFilter(filterLabel)}
-            className={`text-sm px-3 py-1.5 border ${
-              activeFilter === filterLabel
-                ? 'border-accent bg-accent text-paper'
-                : 'border-border text-warmgray hover:border-ink'
-            }`}
+      <SuccessStats applications={applications} />
+
+      <div className="bg-card border border-border p-4 mb-5 flex flex-col sm:flex-row sm:items-center gap-3">
+        <div className="flex items-center gap-2">
+          <label className="text-xs text-warmgray whitespace-nowrap">Score with</label>
+          <select
+            value={activeScoreResumeId}
+            onChange={event => setScoreResumeId(event.target.value)}
+            disabled={!!scoring}
+            className="border border-border px-2 py-1.5 text-sm bg-paper text-ink focus:outline-none focus:border-accent"
           >
-            {filterLabel}
+            {resumeVersions.map(version => (
+              <option key={version.id} value={version.id}>
+                {version.name}{version.isBase ? ' (base)' : ''}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {scoring ? (
+          <div className="flex items-center gap-3 text-sm text-warmgray">
+            <span>Scoring {scoring.done} of {scoring.total}...</span>
+            <button
+              onClick={() => { stopRef.current = true }}
+              className="text-xs px-3 py-1 border border-border text-ink hover:border-ink"
+            >
+              Stop
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={handleScoreAll}
+            disabled={readyToScore.length === 0}
+            className="text-sm px-4 py-1.5 border border-accent text-accent hover:bg-accent hover:text-paper transition-colors disabled:opacity-50"
+          >
+            Score {readyToScore.length} unscored
           </button>
-        ))}
+        )}
+
+        <span className="text-xs text-warmgray">
+          {scoreMessage ||
+            (missingDescription > 0
+              ? `${missingDescription} without a job description can't be scored.`
+              : '')}
+        </span>
+      </div>
+
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+        <div className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4 md:mx-0 md:px-0">
+          {statusFilters.map(filterLabel => (
+            <button
+              key={filterLabel}
+              onClick={() => setActiveFilter(filterLabel)}
+              className={`text-sm px-3 py-1.5 border ${
+                activeFilter === filterLabel
+                  ? 'border-accent bg-accent text-paper'
+                  : 'border-border text-warmgray hover:border-ink'
+              }`}
+            >
+              {filterLabel}
+            </button>
+          ))}
+        </div>
+
+        <select
+          value={sortBy}
+          onChange={event => setSortBy(event.target.value)}
+          className="border border-border px-2 py-1.5 text-sm bg-card text-ink focus:outline-none focus:border-accent"
+        >
+          <option value="recent">Newest first</option>
+          <option value="score">Highest match first</option>
+          <option value="company">Company A to Z</option>
+        </select>
       </div>
 
       <div className="bg-card border border-border">
@@ -121,17 +241,12 @@ function Applications() {
                 <div
                   className="w-1 h-10"
                   style={{
-                    backgroundColor:
-                      statusBorderColors[applicationItem.status] || '#D8583F',
+                    backgroundColor: statusBorderColors[applicationItem.status] || '#D8583F',
                   }}
                 />
                 <div>
-                  <div className="font-medium text-ink">
-                    {applicationItem.company}
-                  </div>
-                  <div className="text-sm text-warmgray">
-                    {applicationItem.role}
-                  </div>
+                  <div className="font-medium text-ink">{applicationItem.company}</div>
+                  <div className="text-sm text-warmgray">{applicationItem.role}</div>
                 </div>
               </div>
               <div className="flex items-center gap-6">
@@ -139,13 +254,11 @@ function Applications() {
                   {formatDate(applicationItem.appliedOn)}
                 </span>
                 <span className="text-sm text-warmgray">
-                  {applicationItem.matchScore}% match
+                  {applicationItem.matchScore != null
+                    ? `${applicationItem.matchScore}% match`
+                    : 'Not scored'}
                 </span>
-                <span
-                  className={`text-xs px-2.5 py-1 ${
-                    statusStyles[applicationItem.status]
-                  }`}
-                >
+                <span className={`text-xs px-2.5 py-1 ${statusStyles[applicationItem.status]}`}>
                   {applicationItem.status}
                 </span>
               </div>
@@ -156,15 +269,11 @@ function Applications() {
 
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-card border border-border w-full max-w-md p-6 shadow-lg">
-            <h2 className="font-serif text-xl text-ink mb-4">
-              Add New Job Application
-            </h2>
+          <div className="bg-card border border-border w-full max-w-md p-6 shadow-lg max-h-[90vh] overflow-y-auto">
+            <h2 className="font-serif text-xl text-ink mb-4">Add New Job Application</h2>
             <form onSubmit={handleCreateApplication}>
               <div className="mb-4">
-                <label className="text-xs text-warmgray block mb-1">
-                  Company Name
-                </label>
+                <label className="text-xs text-warmgray block mb-1">Company Name</label>
                 <input
                   type="text"
                   required
@@ -176,9 +285,7 @@ function Applications() {
               </div>
 
               <div className="mb-4">
-                <label className="text-xs text-warmgray block mb-1">
-                  Role Title
-                </label>
+                <label className="text-xs text-warmgray block mb-1">Role Title</label>
                 <input
                   type="text"
                   required
@@ -189,35 +296,42 @@ function Applications() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3 mb-6">
-                <div>
-                  <label className="text-xs text-warmgray block mb-1">
-                    Status
-                  </label>
-                  <select
-                    value={applicationStatus}
-                    onChange={event => setApplicationStatus(event.target.value)}
-                    className="w-full border border-border px-3 py-2 text-sm bg-card text-ink focus:outline-none focus:border-accent"
-                  >
-                    <option value="Applied">Applied</option>
-                    <option value="Interview">Interview</option>
-                    <option value="Offer">Offer</option>
-                    <option value="Rejected">Rejected</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-xs text-warmgray block mb-1">
-                    Initial Match Score (%)
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="100"
-                    value={initialMatchScore}
-                    onChange={event => setInitialMatchScore(event.target.value)}
-                    className="w-full border border-border px-3 py-2 text-sm bg-card text-ink focus:outline-none focus:border-accent"
-                  />
-                </div>
+              <div className="mb-4">
+                <label className="text-xs text-warmgray block mb-1">Job link (optional)</label>
+                <input
+                  type="url"
+                  placeholder="https://..."
+                  value={jobUrl}
+                  onChange={event => setJobUrl(event.target.value)}
+                  className="w-full border border-border px-3 py-2 text-sm bg-card text-ink focus:outline-none focus:border-accent"
+                />
+              </div>
+
+              <div className="mb-4">
+                <label className="text-xs text-warmgray block mb-1">Job description (optional, needed for scoring)</label>
+                <textarea
+                  rows={5}
+                  maxLength={8000}
+                  placeholder="Paste the job description here"
+                  value={jobDescription}
+                  onChange={event => setJobDescription(event.target.value)}
+                  className="w-full border border-border px-3 py-2 text-sm bg-card text-ink focus:outline-none focus:border-accent"
+                />
+              </div>
+
+              <div className="mb-6">
+                <label className="text-xs text-warmgray block mb-1">Status</label>
+                <select
+                  value={applicationStatus}
+                  onChange={event => setApplicationStatus(event.target.value)}
+                  className="w-full border border-border px-3 py-2 text-sm bg-card text-ink focus:outline-none focus:border-accent"
+                >
+                  <option value="Saved">Saved (not applied yet)</option>
+                  <option value="Applied">Applied</option>
+                  <option value="Interview">Interview</option>
+                  <option value="Offer">Offer</option>
+                  <option value="Rejected">Rejected</option>
+                </select>
               </div>
 
               <div className="flex items-center justify-end gap-3">

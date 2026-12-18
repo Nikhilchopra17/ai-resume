@@ -10,19 +10,43 @@ import importRoutes from './routes/importResume.js'
 import applicationRoutes from './routes/applications.js'
 import aiRoutes from './routes/ai.js'
 
+
 const app = express()
+app.set('trust proxy', 1)
+
+const allowedOrigins = (process.env.CLIENT_URL || '')
+  .split(',')
+  .map(origin => origin.trim())
+  .filter(Boolean)
 
 app.use(helmet())
-app.use(cors({ origin: process.env.CLIENT_URL }))
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.includes(origin) || origin.startsWith('chrome-extension://')) {
+        return callback(null, true)
+      }
+      callback(null, false)
+    },
+  })
+)
 app.use(express.json({ limit: '100kb' }))
 
-const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20 })
+const tooMany = { message: 'Too many requests, please try again later' }
+
+const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, message: tooMany })
 app.use('/api/auth/login', authLimiter)
 app.use('/api/auth/register', authLimiter)
 
-const aiLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 20 })
-app.use(['/api/ai', '/api/resumes/import'], aiLimiter)
+const aiLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 40, message: tooMany })
+app.use(
+  ['/api/ai/tailor', '/api/resumes/import', '/api/ai/interview-prep', '/api/ai/interview-prep/detail'],
+  aiLimiter
+)
 
+const scoreLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 150, message: tooMany })
+
+app.use('/api/ai/score', scoreLimiter)
 app.get('/api/health', (req, res) => {
   res.json({ ok: true })
 })

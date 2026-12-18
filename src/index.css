@@ -19,6 +19,8 @@
   --color-status-offer-text: var(--status-offer-text);
   --color-status-rejected-bg: var(--status-rejected-bg);
   --color-status-rejected-text: var(--status-rejected-text);
+  --color-status-saved-bg: var(--status-saved-bg);
+  --color-status-saved-text: var(--status-saved-text);
 }
 
 :root {
@@ -37,6 +39,8 @@
   --status-offer-text: #3A5C3C;
   --status-rejected-bg: #F5E3DE;
   --status-rejected-text: #8A3D26;
+  --status-saved-bg: #ECEAE4;
+  --status-saved-text: #6B675C;
 }
 
 .dark {
@@ -55,6 +59,8 @@
   --status-offer-text: #9BD4A6;
   --status-rejected-bg: #3E2622;
   --status-rejected-text: #EBA894;
+  --status-saved-bg: #2A2C30;
+  --status-saved-text: #A9A59B;
 }
 
 body {

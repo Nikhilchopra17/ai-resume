@@ -10,6 +10,7 @@ const statusBorderColors = {
 }
 
 const statusStyles = {
+  Saved: 'bg-status-saved-bg text-status-saved-text',
   Applied: 'bg-status-applied-bg text-status-applied-text',
   Interview: 'bg-status-interview-bg text-status-interview-text',
   Offer: 'bg-status-offer-bg text-status-offer-text',
@@ -21,7 +22,9 @@ function Dashboard() {
   const navigate = useNavigate()
   const [isMobileStatsExpanded, setIsMobileStatsExpanded] = useState(false)
 
-  const totalApplications = applications.length
+    const totalApplications = applications.filter(
+    applicationItem => applicationItem.status !== 'Saved'
+  ).length
   const totalInterviews = applications.filter(
     applicationItem => applicationItem.status === 'Interview'
   ).length
@@ -29,15 +32,18 @@ function Dashboard() {
     applicationItem => applicationItem.status === 'Offer'
   ).length
 
+  const scoredApplications = applications.filter(
+    applicationItem => applicationItem.matchScore != null
+  )
   const averageMatchScore =
-    totalApplications === 0
+    scoredApplications.length === 0
       ? 0
       : Math.round(
-          applications.reduce(
+          scoredApplications.reduce(
             (accumulatedScore, currentApplication) =>
               accumulatedScore + currentApplication.matchScore,
             0
-          ) / totalApplications
+          ) / scoredApplications.length
         )
 
   const recentApplications = [...applications]
@@ -152,7 +158,7 @@ function Dashboard() {
                   </div>
                   <div className="flex items-center gap-5">
                     <span className="text-sm text-warmgray">
-                      {applicationItem.matchScore}% match
+                      {applicationItem.matchScore != null ? `${applicationItem.matchScore}% match` : 'Not scored'}
                     </span>
                     <span
                       className={`text-xs px-2.5 py-1 ${

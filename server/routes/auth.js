@@ -8,8 +8,8 @@ import Resume from '../models/Resume.js'
 
 const router = Router()
 
-function makeToken(userId) {
-  return jwt.sign({ id: userId }, process.env.JWT_SECRET, { expiresIn: '7d' })
+function makeToken(userId, expiresIn = '7d') {
+  return jwt.sign({ id: userId }, process.env.JWT_SECRET, { expiresIn })
 }
 
 
@@ -84,6 +84,10 @@ router.put('/me', requireAuth, async (req, res) => {
 
   await req.user.save()
   res.json(req.user)
+})
+
+router.post('/extension-token', requireAuth, (req, res) => {
+  res.json({ token: makeToken(req.user.id, '30d') })
 })
 
 export default router

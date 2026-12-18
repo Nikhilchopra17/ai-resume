@@ -41,7 +41,7 @@ async function getModels(key) {
       .filter(id => id.startsWith('gemini') && id.includes('flash'))
       .filter(id => !SKIP.some(word => id.includes(word)))
       .sort(rank)
-      .slice(0, 4)
+      .slice(0, 3)
 
     if (models.length) {
       console.log('Gemini models in use:', models.join(', '))
@@ -52,7 +52,7 @@ async function getModels(key) {
     console.error('Could not list Gemini models:', err.message)
   }
 
-  return [process.env.GEMINI_MODEL || 'gemini-3.8-flash']
+  return [process.env.GEMINI_MODEL || 'gemini-2.5-flash']
 }
 
 async function tryModel(key, model, system, user) {
@@ -72,12 +72,12 @@ async function tryModel(key, model, system, user) {
         response_format: { type: 'json_object' },
         temperature: 0.3,
       }),
-      signal: AbortSignal.timeout(25000),
+      signal: AbortSignal.timeout(15000),
     })
 
     if (res.ok) {
       const data = await res.json()
-      return { text: data.choices[0].message.content }
+      return { text: data.choices?.[0]?.message?.content }
     }
 
     const detail = await res.text()
@@ -96,7 +96,7 @@ export async function askLLM(system, user) {
 
   const models = await getModels(key)
 
-   for (let round = 1; round <= 3; round++) {
+   for (let round = 1; round <= 2; round++) {
     for (const model of models) {
       const result = await tryModel(key, model, system, user)
 
@@ -105,7 +105,7 @@ export async function askLLM(system, user) {
         throw new Error('The API key was rejected')
       }
     }
-    if (round < 3) await wait(round * 4000)
+    if (round < 2) await wait(2000)
   }
 
   throw new Error('All models failed')

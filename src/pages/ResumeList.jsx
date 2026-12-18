@@ -40,13 +40,14 @@ function ResumeList() {
       const baseIsEmpty = !base?.summary && !base?.experience?.length
 
       if (baseIsEmpty) {
-        await updateResume(baseResumeId, { content })
-        navigate(`/resume/edit?id=${baseResumeId}`)
-      } else {
-        const name = `Imported - ${file.name.replace(/\.pdf$/i, '')}`
-        const created = await createResume({ name, content })
-        navigate(`/resume/edit?id=${created.id}`)
-      }
+        if (baseResumeId) {
+          await updateResume(baseResumeId, { content })
+          navigate(`/resume/edit?id=${baseResumeId}`)
+        } else {
+          const created = await createResume({ name: 'Base resume', isBase: true, content })
+          navigate(`/resume/edit?id=${created._id || created.id}`)
+          }
+        }
     } catch (err) {
       alert(err.message)
     } finally {

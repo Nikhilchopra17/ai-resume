@@ -2,6 +2,8 @@ import { createContext, useContext, useState, useEffect, useCallback } from 'rea
 import { api } from '../api'
 import { useAuth } from './AuthContext'
 
+const normalize = (doc) => ({ ...doc, id: doc.id ?? doc._id })
+
 const AppContext = createContext(null)
 
 function toVersion({ content, ...meta }) {
@@ -21,9 +23,12 @@ export function AppProvider({ children }) {
     if (!userId) return
     Promise.all([api('/applications'), api('/resumes')])
       .then(([apps, resumes]) => {
-        setApplications(apps)
-        setResumeVersions(resumes.map(toVersion))
-        setResumeContent(Object.fromEntries(resumes.map(r => [r.id, r.content])))
+        const normApps = apps.map(normalize)
+        const normResumes = resumes.map(normalize)
+
+        setApplications(normApps)
+        setResumeVersions(normResumes.map(toVersion))
+        setResumeContent(Object.fromEntries(normResumes.map(r => [r.id, r.content])))
         setLoadResult({ userId, failed: false })
       })
       .catch(() => setLoadResult({ userId, failed: true }))
@@ -31,19 +36,24 @@ export function AppProvider({ children }) {
 
   const ready = !!userId && loadResult.userId === userId && !loadResult.failed
   const failed = !!userId && loadResult.userId === userId && loadResult.failed
-  const baseResumeId = resumeVersions.find(v => v.isBase)?.id
+  const baseResumeId = resumeVersions.find(r => r.isBase)?.id
 
   const getApplication = (id) => applications.find(a => String(a.id) === String(id))
 
   const addApplication = async (fields) => {
-    const created = await api('/applications', { method: 'POST', body: fields })
+    const created = normalize(await api('/applications', { method: 'POST', body: fields }))
     setApplications(prev => [created, ...prev])
     return created
   }
 
   const updateApplication = async (id, fields) => {
-    const updated = await api(`/applications/${id}`, { method: 'PUT', body: fields })
+    const updated = normalize(await api(`/applications/${id}`, { method: 'PUT', body: fields }))
     setApplications(prev => prev.map(a => (a.id === updated.id ? updated : a)))
+  }
+
+  const replaceApplication = (updated) => {
+    const next = normalize(updated)
+    setApplications(prev => prev.map(a => (a.id === next.id ? next : a)))
   }
 
   const deleteApplication = async (id) => {
@@ -59,36 +69,36 @@ export function AppProvider({ children }) {
   }
 
   const createResume = async (fields) => {
-    const created = await api('/resumes', { method: 'POST', body: fields })
+    const created = normalize(await api('/resumes', { method: 'POST', body: fields }))
     addResume(created)
     return created
   }
 
   const updateResume = async (id, fields) => {
-    const updated = await api(`/resumes/${id}`, { method: 'PUT', body: fields })
+    const updated = normalize(await api(`/resumes/${id}`, { method: 'PUT', body: fields }))
     setResumeVersions(prev => prev.map(v => (v.id === updated.id ? toVersion(updated) : v)))
     setResumeContent(prev => ({ ...prev, [updated.id]: updated.content }))
   }
 
   const duplicateResumeVersion = async (id, name) => {
-    const copy = await api(`/resumes/${id}/duplicate`, { method: 'POST', body: { name } })
+    const copy = normalize(await api(`/resumes/${id}/duplicate`, { method: 'POST', body: { name } }))
     addResume(copy)
     return copy
   }
 
   const deleteResumeVersion = async (id) => {
-  const { newBaseId } = await api(`/resumes/${id}`, { method: 'DELETE' })
-  setResumeVersions(prev =>
-    prev
-      .filter(v => v.id !== id)
-      .map(v => (v.id === newBaseId ? { ...v, isBase: true } : v))
-  )
-  setResumeContent(prev => {
-    const next = { ...prev }
-    delete next[id]
-    return next
-  })
-}
+    const { newBaseId } = await api(`/resumes/${id}`, { method: 'DELETE' })
+    setResumeVersions(prev =>
+      prev
+        .filter(v => v.id !== id)
+        .map(v => (v.id === newBaseId ? { ...v, isBase: true } : v))
+    )
+    setResumeContent(prev => {
+      const next = { ...prev }
+      delete next[id]
+      return next
+    })
+  }
 
   const value = {
     ready,
@@ -97,6 +107,7 @@ export function AppProvider({ children }) {
     getApplication,
     addApplication,
     updateApplication,
+    replaceApplication,
     deleteApplication,
     resumeVersions,
     resumeContent,
