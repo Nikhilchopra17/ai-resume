@@ -6,14 +6,24 @@ const contentSchema = new mongoose.Schema(
     name: { type: String, default: '' },
     title: { type: String, default: '' },
     email: { type: String, default: '' },
+    phone: { type: String, default: '' },
     location: { type: String, default: '' },
+    website: { type: String, default: '' },
     summary: { type: String, default: '' },
-    sectionOrder: { type: [String], default: ['summary', 'experience', 'skills', 'education'] },
+    sectionOrder: { type: [String], default: ['summary', 'skills', 'experience', 'projects', 'education'] },
     experience: [
       {
         _id: false,
         company: String,
         role: String,
+        period: String,
+        bullets: [String],
+      },
+    ],
+    projects: [
+      {
+        _id: false,
+        name: String,
         period: String,
         bullets: [String],
       },
@@ -35,7 +45,8 @@ const resumeSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     name: { type: String, required: true, trim: true },
-    template: { type: String, default: 'classic' },
+    template: { type: String, default: 'standard' },
+    font: { type: String, default: 'sans' },
     isBase: { type: Boolean, default: false },
     tailoredFor: { type: String, default: null },
     content: { type: contentSchema, default: () => ({}) },

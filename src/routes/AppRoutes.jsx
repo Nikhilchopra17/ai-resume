@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import ProtectedRoute from '../components/common/ProtectedRoute'
 import DashboardLayout from '../components/layout/DashboardLayout'
 
@@ -46,6 +46,7 @@ function AppRoutes() {
         <Route path="/resume/compare" element={<ResumeComparison />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/extension/connect" element={<ExtensionConnect />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
   )
