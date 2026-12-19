@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+
 const DOWNLOAD_URL = '/tailorsume-extension.zip'
 
 const USE_CASES = [
@@ -34,13 +36,23 @@ function Extension() {
             Unpacked build for local installation on Chrome, Edge, or Brave.
           </p>
         </div>
-        <a
-          href={DOWNLOAD_URL}
-          download
-          className="text-sm px-5 py-2 border border-accent text-accent hover:bg-accent hover:text-paper transition-colors text-center shrink-0"
-        >
-          Download extension (.zip)
-        </a>
+        <div className="flex flex-wrap gap-2.5 shrink-0">
+          <a
+            href={DOWNLOAD_URL}
+            download
+            className="text-sm px-5 py-2 border border-accent text-accent hover:bg-accent hover:text-paper transition-colors text-center"
+          >
+            Download extension (.zip)
+          </a>
+          <Link
+            to="/extension/connect"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm px-5 py-2 border border-border text-warmgray hover:border-ink hover:text-ink transition-colors text-center"
+          >
+            Connect extension
+          </Link>
+        </div>
       </div>
 
       <div className="bg-card border border-border p-6 mb-4">
