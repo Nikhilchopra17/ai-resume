@@ -1,2 +1,2 @@
-export const API = 'http://localhost:5000/api'
-export const APP = 'http://localhost:5173'
+export const API = 'https://YOUR-RENDER-BACKEND.onrender.com/api'
+export const APP = 'https://ai-resume-ashen-three.vercel.app'
