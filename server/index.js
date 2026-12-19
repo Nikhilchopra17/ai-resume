@@ -28,6 +28,7 @@ app.use(
       }
       callback(null, false)
     },
+    allowedHeaders: ['Content-Type', 'Authorization', 'x-gemini-api-key'],
   })
 )
 app.use(express.json({ limit: '100kb' }))

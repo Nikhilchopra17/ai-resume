@@ -90,11 +90,22 @@ router.post('/', upload.single('resume'), async (req, res) => {
     })
   }
 
+  const customApiKey = typeof req.headers['x-gemini-api-key'] === 'string'
+    ? req.headers['x-gemini-api-key'].trim()
+    : ''
+
   let reply
   try {
-    reply = await askLLM(systemPrompt, `<resume_text>\n${resumeText.slice(0, 15000)}\n</resume_text>`)
+    reply = await askLLM(
+      systemPrompt,
+      `<resume_text>\n${resumeText.slice(0, 15000)}\n</resume_text>`,
+      customApiKey
+    )
   } catch (err) {
     console.error(err.message)
+    if (err.code === 'INVALID_CUSTOM_KEY' || err.code === 'MISSING_API_KEY') {
+      return res.status(400).json({ message: err.message })
+    }
     return res.status(502).json({ message: 'The AI service is unavailable right now. Try again in a moment.' })
   }
 

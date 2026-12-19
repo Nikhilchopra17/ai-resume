@@ -1,13 +1,19 @@
 import { useSearchParams } from 'react-router-dom'
 import ProfileTab from '../components/settings/ProfileTab'
 import GeneralTab from '../components/settings/GeneralTab'
+import AdvancedTab from '../components/settings/AdvancedTab'
 
+const settingsTabs = ['Profile', 'General', 'Advanced']
 
-const settingsTabs = ['Profile', 'General']
+function getActiveTab(param) {
+  if (param === 'general') return 'General'
+  if (param === 'advanced') return 'Advanced'
+  return 'Profile'
+}
 
 function Settings() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const activeTab = searchParams.get('tab') === 'general' ? 'General' : 'Profile'
+  const activeTab = getActiveTab(searchParams.get('tab'))
 
   const handleTabChange = (selectedTab) => {
     setSearchParams({ tab: selectedTab.toLowerCase() })
@@ -33,7 +39,9 @@ function Settings() {
         ))}
       </div>
 
-      {activeTab === 'Profile' ? <ProfileTab/> : <GeneralTab/>}
+      {activeTab === 'Profile' && <ProfileTab />}
+      {activeTab === 'General' && <GeneralTab />}
+      {activeTab === 'Advanced' && <AdvancedTab />}
     </div>
   )
 }

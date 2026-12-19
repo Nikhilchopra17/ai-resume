@@ -90,19 +90,30 @@ async function tryModel(key, model, system, user) {
 }
 
 // Tries each model in order. If all fail, waits a moment and goes round once more.
-export async function askLLM(system, user) {
-  const key = process.env.GEMINI_API_KEY
-  if (!key) throw new Error('GEMINI_API_KEY is not set')
+export async function askLLM(system, user, customApiKey) {
+  const trimmedCustomKey = typeof customApiKey === 'string' ? customApiKey.trim() : ''
+  const key = trimmedCustomKey || process.env.GEMINI_API_KEY
+  if (!key) {
+    const error = new Error('No Gemini API key configured. Add your own key in Settings → Advanced Settings.')
+    error.code = 'MISSING_API_KEY'
+    throw error
+  }
 
   const models = await getModels(key)
 
-   for (let round = 1; round <= 2; round++) {
+  for (let round = 1; round <= 2; round++) {
     for (const model of models) {
       const result = await tryModel(key, model, system, user)
 
       if (result.text) return result.text
       if (result.status === 401 || result.status === 403) {
-        throw new Error('The API key was rejected')
+        const error = new Error(
+          trimmedCustomKey
+            ? 'Your custom Gemini API key was rejected. Check or clear it in Settings → Advanced Settings.'
+            : 'The API key was rejected'
+        )
+        error.code = trimmedCustomKey ? 'INVALID_CUSTOM_KEY' : 'INVALID_SERVER_KEY'
+        throw error
       }
     }
     if (round < 2) await wait(2000)
