@@ -32,16 +32,19 @@ async function getModels(key) {
   try {
     const res = await fetch(`${BASE}/models`, {
       headers: { Authorization: `Bearer ${key}` },
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(45000),
     })
     const data = await res.json()
 
-    const models = data.data
+    const allFlash = (data.data || [])
       .map(model => model.id.replace(/^models\//, ''))
       .filter(id => id.startsWith('gemini') && id.includes('flash'))
       .filter(id => !SKIP.some(word => id.includes(word)))
       .sort(rank)
-      .slice(0, 3)
+
+    const regular = allFlash.filter(id => !id.includes('lite')).slice(0, 2)
+    const lite = allFlash.filter(id => id.includes('lite')).slice(0, 1)
+    const models = [...regular, ...lite]
 
     if (models.length) {
       console.log('Gemini models in use:', models.join(', '))

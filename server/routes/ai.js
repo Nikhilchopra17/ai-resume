@@ -196,6 +196,7 @@ function buildDetail(ai) {
 }
 
 router.post('/tailor', async (req, res) => {
+  console.log('HIT TAILOR')
   const { applicationId, resumeId } = req.body
 
   if (!mongoose.isValidObjectId(applicationId) || !mongoose.isValidObjectId(resumeId)) {
@@ -219,7 +220,7 @@ router.post('/tailor', async (req, res) => {
   
   let reply
   try {
-    reply = await askLLM(interviewDetailPrompt, prompt, getCustomApiKey(req))
+    reply = await askLLM(systemPrompt, prompt, getCustomApiKey(req))
   } catch (err) {
     return handleAiError(res, err)
   }
@@ -342,7 +343,9 @@ router.post('/interview-prep/detail', async (req, res) => {
   let reply
   try {
     reply = await askLLM(interviewDetailPrompt, prompt, getCustomApiKey(req))
+    console.log('[TAILOR RAW]:', reply)
   } catch (err) {
+    console.error('[TAILOR ERR]:', err)
     return handleAiError(res, err)
   }
 

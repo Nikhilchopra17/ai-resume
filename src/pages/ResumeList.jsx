@@ -46,8 +46,12 @@ function ResumeList() {
         } else {
           const created = await createResume({ name: 'Base resume', isBase: true, content })
           navigate(`/resume/edit?id=${created._id || created.id}`)
-          }
         }
+      } else {
+        const title = file.name.replace(/\.pdf$/i, '') || 'Imported resume'
+        const created = await createResume({ name: title, isBase: false, content })
+        navigate(`/resume/edit?id=${created._id || created.id}`)
+      }
     } catch (err) {
       alert(err.message)
     } finally {

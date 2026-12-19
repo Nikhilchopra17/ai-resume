@@ -6,12 +6,14 @@ import { api } from '../api'
 function TailorResume() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
-  const { getApplication, getResumeContent, createResume, baseResumeId } = useAppData()
+  const { getApplication, getResumeContent, createResume, baseResumeId, resumeVersions } = useAppData()
 
   const app = getApplication(searchParams.get('applicationId'))
-  const resumeId = searchParams.get('resumeId') || baseResumeId
+  const [selectedResumeId, setSelectedResumeId] = useState(
+    () => searchParams.get('resumeId') || baseResumeId
+  )
+  const resumeId = selectedResumeId || baseResumeId
   const content = getResumeContent(resumeId)
-
   const [status, setStatus] = useState('idle')
   const [error, setError] = useState('')
   const [result, setResult] = useState(null)
@@ -106,14 +108,33 @@ function TailorResume() {
         </p>
       )}
 
-      {status === 'idle' && (
+     {status === 'idle' && (
         <div className="bg-card border border-border p-8 text-center">
-          <p className="text-warmgray text-sm mb-4">
-            Compares your resume with the job description and suggests changes.
+          <p className="text-warmgray text-sm mb-5">
+            Choose a resume to compare against the job description and get tailored suggestions.
           </p>
+
+          <div className="max-w-xs mx-auto mb-5 text-left">
+            <label htmlFor="tailor-resume-select" className="block text-xs text-warmgray mb-1.5">
+              Resume to tailor
+            </label>
+            <select
+              id="tailor-resume-select"
+              value={resumeId || ''}
+              onChange={e => setSelectedResumeId(e.target.value)}
+              className="w-full text-sm px-3 py-2 bg-paper border border-border text-ink focus:outline-none focus:border-ink"
+            >
+              {resumeVersions.map(version => (
+                <option key={version.id} value={version.id}>
+                  {version.name}{version.isBase ? ' (Base)' : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <button
             onClick={run}
-            className="text-sm px-5 py-2 border border-accent text-accent hover:bg-accent hover:text-paper transition-colors"
+            className="text-sm px-5 py-2 border border-accent text-accent hover:bg-accent hover:text-paper transition-colors cursor-pointer"
           >
             Run tailoring
           </button>

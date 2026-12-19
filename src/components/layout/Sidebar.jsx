@@ -4,6 +4,7 @@ const navigationItems = [
   { label: 'Dashboard', path: '/dashboard' },
   { label: 'Applications', path: '/applications' },
   { label: 'Resume', path: '/resume' },
+  { label: 'Extension', path: '/extension' },
 ]
 
 function Sidebar({ open, onClose }) {
