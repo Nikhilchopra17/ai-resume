@@ -47,6 +47,23 @@ function ApplicationDetails() {
   const [linkDraft, setLinkDraft] = useState(app?.jobUrl || '')
   const [descriptionDraft, setDescriptionDraft] = useState(app?.jobDescription || '')
   const [prepOpen, setPrepOpen] = useState(false)
+  const [isEditingHeader, setIsEditingHeader] = useState(false)
+  const [companyDraft, setCompanyDraft] = useState(app?.company || '')
+  const [roleDraft, setRoleDraft] = useState(app?.role || '')
+
+  const handleSaveHeader = async (event) => {
+    event.preventDefault()
+    if (!companyDraft.trim() || !roleDraft.trim()) return
+    try {
+      await updateApplication(app.id, {
+        company: companyDraft.trim(),
+        role: roleDraft.trim(),
+      })
+      setIsEditingHeader(false)
+    } catch (err) {
+      alert(err.message)
+    }
+  }
 
   if (!app) {
     return (
@@ -105,10 +122,69 @@ function ApplicationDetails() {
 
       <div className="bg-card border border-border p-6 mb-6" style={{ borderLeft: `3px solid ${stripeColor[app.status]}` }}>
         <div className="flex items-start justify-between gap-4">
-          <div>
-            <h1 className="font-serif text-2xl text-ink">{app.company}</h1>
-            <p className="text-warmgray mt-1">{app.role}</p>
-          </div>
+          {isEditingHeader ? (
+            <form onSubmit={handleSaveHeader} className="flex-1 max-w-md space-y-2">
+              <input
+                type="text"
+                required
+                value={companyDraft}
+                onChange={event => setCompanyDraft(event.target.value)}
+                placeholder="Company name"
+                className="w-full border border-border px-3 py-1.5 text-sm bg-paper text-ink focus:outline-none focus:border-accent"
+              />
+              <input
+                type="text"
+                required
+                value={roleDraft}
+                onChange={event => setRoleDraft(event.target.value)}
+                placeholder="Role title"
+                className="w-full border border-border px-3 py-1.5 text-sm bg-paper text-ink focus:outline-none focus:border-accent"
+              />
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="submit"
+                  className="text-xs px-3 py-1.5 border border-accent bg-accent text-paper hover:opacity-90"
+                >
+                  Save
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCompanyDraft(app.company)
+                    setRoleDraft(app.role)
+                    setIsEditingHeader(false)
+                  }}
+                  className="text-xs px-3 py-1.5 border border-border text-warmgray hover:text-ink"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div>
+              <div className="flex items-center gap-3">
+                <h1 className="font-serif text-2xl text-ink">{app.company}</h1>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCompanyDraft(app.company === 'Unknown Company' ? '' : app.company)
+                    setRoleDraft(app.role === 'Untitled Role' ? '' : app.role)
+                    setIsEditingHeader(true)
+                  }}
+                  className="text-xs text-warmgray hover:text-ink underline"
+                >
+                  Edit
+                </button>
+              </div>
+              <p className="text-warmgray mt-1">{app.role}</p>
+              {(app.company === 'Unknown Company' || app.role === 'Untitled Role') && (
+                <p className="mt-2 inline-block text-xs text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1">
+                  Saved with placeholder info — click Edit to fill in the real details.
+                </p>
+              )}
+            </div>
+          )}
+
           <select
             value={app.status}
             onChange={handleStatusChange}
