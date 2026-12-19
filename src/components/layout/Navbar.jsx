@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useTheme } from '../../hooks/useTheme'
 import { getAvatarSrc } from '../../data/avatars'
 
-function Navbar() {
+function Navbar({sidebarOpen, onMenuClick }) {
   const {user,logout } = useAuth()
   const [theme, toggleTheme] = useTheme()
   const [isOpen, setIsOpen] = useState(false)
@@ -30,10 +30,20 @@ function Navbar() {
   const avatarUrl = getAvatarSrc(user?.avatar)
   return (
     <header className="h-16 border-b border-border bg-card/80 backdrop-blur-md px-6 flex items-center justify-between sticky top-0 z-40">
-      <Link to="/dashboard" className="flex items-center gap-2">
-        <span className="w-2.5 h-2.5 rounded-full bg-accent animate-pulse" />
-        <span className="font-serif text-xl font-medium tracking-tight text-ink">AI Resume</span>
-      </Link>
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={onMenuClick}
+          aria-label={sidebarOpen ? 'Close menu' : 'Open menu'}
+          className="md:hidden w-8 h-8 flex items-center justify-center border border-border text-ink hover:border-ink transition-colors cursor-pointer"
+        >
+          {sidebarOpen ? '✕' : '☰'}
+        </button>
+        <Link to="/dashboard" className="flex items-center gap-2">
+          <span className="w-2.5 h-2.5 rounded-full bg-accent animate-pulse" />
+          <span className="font-serif text-xl font-medium tracking-tight text-ink">AI Resume</span>
+        </Link>
+      </div>
 
       <div className="flex items-center gap-3">
         <button

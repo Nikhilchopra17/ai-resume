@@ -231,24 +231,35 @@ function Applications() {
             No applications match that filter.
           </div>
         ) : (
-          filteredApplications.map(applicationItem => (
-            <div
-              key={applicationItem.id}
-              className="flex items-center justify-between px-5 py-4 border-b border-border last:border-b-0 hover:bg-paper cursor-pointer transition-colors"
-              onClick={() => navigate(`/applications/${applicationItem.id}`)}
-            >
-              <div className="flex items-center gap-4">
-                <div
-                  className="w-1 h-10"
-                  style={{
-                    backgroundColor: statusBorderColors[applicationItem.status] || '#D8583F',
-                  }}
-                />
-                <div>
-                  <div className="font-medium text-ink">{applicationItem.company}</div>
-                  <div className="text-sm text-warmgray">{applicationItem.role}</div>
+          filteredApplications.map(applicationItem => {
+            const missingFields = [
+              applicationItem.company === 'Unknown Company' && 'company',
+              applicationItem.role === 'Untitled Role' && 'job title',
+            ].filter(Boolean)
+
+            return (
+              <div
+                key={applicationItem.id}
+                className="flex items-center justify-between px-5 py-4 border-b border-border last:border-b-0 hover:bg-paper cursor-pointer transition-colors"
+                onClick={() => navigate(`/applications/${applicationItem.id}`)}
+              >
+                <div className="flex items-center gap-4">
+                  <div
+                    className="w-1 h-10"
+                    style={{
+                      backgroundColor: statusBorderColors[applicationItem.status] || '#D8583F',
+                    }}
+                  />
+                  <div>
+                    <div className="font-medium text-ink">{applicationItem.company}</div>
+                    <div className="text-sm text-warmgray">{applicationItem.role}</div>
+                    {missingFields.length > 0 && (
+                      <div className="mt-1 inline-block text-xs text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5">
+                        Missing {missingFields.join(' & ')} — click to add manually
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
               <div className="flex items-center gap-6">
                 <span className="text-sm text-warmgray">
                   {formatDate(applicationItem.appliedOn)}
@@ -263,7 +274,8 @@ function Applications() {
                 </span>
               </div>
             </div>
-          ))
+            )
+          })
         )}
       </div>
 

@@ -11,7 +11,10 @@ function DashboardLayout() {
   const { ready, failed } = useAppData()
   return (
     <div>
-      <Navbar onMenuClick={() => setSidebarOpen(true)} />
+      <Navbar
+        sidebarOpen={sidebarOpen}
+        onMenuClick={() => setSidebarOpen(prev => !prev)}
+      />
       <div className="flex min-h-[calc(100vh-60px)]">
         <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
         <PageContainer>

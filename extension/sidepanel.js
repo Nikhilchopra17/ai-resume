@@ -339,9 +339,9 @@ async function send() {
     sendBtn.textContent = `Saving ${i + 1} of ${picked.length}...`
     setStatus(job, 'Saving...')
     try {
-      const role = job.role.trim()
-      const company = job.company.trim()
-      if (!role || !company) throw new Error('Title and company are required')
+      const missing = []
+      const role = job.role.trim() || (missing.push('job title'), 'Untitled Role')
+      const company = job.company.trim() || (missing.push('company'), 'Unknown Company')
 
       const description = await fullDescription(job)
       await request('POST', '/applications', {
@@ -359,11 +359,19 @@ async function send() {
       ok++
 
       const { el, box, role: roleInput, company: companyInput } = job.ui
+      roleInput.value = role
+      companyInput.value = company
       el.classList.remove('on')
       el.classList.add('done')
       box.checked = false
       box.disabled = roleInput.disabled = companyInput.disabled = true
-      setStatus(job, 'Saved', 'ok')
+      setStatus(
+        job,
+        missing.length
+          ? `Saved — add ${missing.join(' & ')} manually in Tailorsume`
+          : 'Saved',
+        missing.length ? 'warn' : 'ok'
+      )
     } catch (err) {
       setStatus(job, err.message, 'err')
       if (err.status === 401) break
