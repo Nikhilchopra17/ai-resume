@@ -10,6 +10,9 @@ const userSchema = new mongoose.Schema(
     location: { type: String, default: '', maxlength: 100 },
     title: { type: String, default: '', maxlength: 100 },
     bio: { type: String, default: '', maxlength: 500 },
+    isVerified: { type: Boolean, default: false },
+    otpCode: { type: String, select: false },
+    otpExpires: { type: Date, select: false },
   },
   { timestamps: true }
 )
@@ -17,6 +20,8 @@ const userSchema = new mongoose.Schema(
 userSchema.set('toJSON', {
   transform: (doc, ret) => {
     delete ret.password
+    delete ret.otpCode
+    delete ret.otpExpires
     return cleanJson(doc, ret)
   },
 })
