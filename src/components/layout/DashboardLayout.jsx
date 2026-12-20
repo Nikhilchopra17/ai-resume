@@ -1,14 +1,27 @@
-import { useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import Navbar from './Navbar'
 import Sidebar from './Sidebar'
 import PageContainer from './PageContainer'
 import { useAppData } from '../../context/AppContext'
-
+import { useState, useEffect } from 'react'
+import { useAuth } from '../../context/AuthContext'
+import OnboardingTour from '../OnboardingTour'
 
 function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const { ready, failed } = useAppData()
+
+  const { user } = useAuth()
+  const [showTour, setShowTour] = useState(false)
+
+const userId = user?.id || user?._id
+
+useEffect(() => {
+  if (!userId) return
+  if (!localStorage.getItem(`onboarding_done_${userId}`)) {
+    setShowTour(true)
+  }
+}, [userId])
   return (
     <div>
       <Navbar
@@ -27,6 +40,9 @@ function DashboardLayout() {
 )}
         </PageContainer>
       </div>
+      {showTour && (
+        <OnboardingTour userId={userId} onClose={() => setShowTour(false)} />
+      )}
     </div>
   )
 }

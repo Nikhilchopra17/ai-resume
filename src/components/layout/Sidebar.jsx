@@ -1,10 +1,10 @@
 import { NavLink } from 'react-router-dom'
 
 const navigationItems = [
-  { label: 'Dashboard', path: '/dashboard' },
-  { label: 'Applications', path: '/applications' },
-  { label: 'Resume', path: '/resume' },
-  { label: 'Extension', path: '/extension' },
+  { label: 'Dashboard', path: '/dashboard', tourId: 'nav-dashboard' },
+  { label: 'Applications', path: '/applications', tourId: 'nav-applications' },
+  { label: 'Resume', path: '/resume', tourId: 'nav-resume' },
+  { label: 'Extension', path: '/extension', tourId: 'nav-extension' },
 ]
 
 function Sidebar({ open, onClose }) {
@@ -28,6 +28,7 @@ function Sidebar({ open, onClose }) {
                 <NavLink
                   to={item.path}
                   onClick={onClose}
+                  data-tour={item.tourId}
                   className={({ isActive }) =>
                     `block px-5 py-2.5 text-sm ${
                       isActive

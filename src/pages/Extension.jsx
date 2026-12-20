@@ -40,6 +40,7 @@ function Extension() {
           <a
             href={DOWNLOAD_URL}
             download
+            data-tour="download-extension"
             className="text-sm px-5 py-2 border border-accent text-accent hover:bg-accent hover:text-paper transition-colors text-center"
           >
             Download extension (.zip)
@@ -48,6 +49,7 @@ function Extension() {
             to="/extension/connect"
             target="_blank"
             rel="noopener noreferrer"
+            data-tour="connect-extension"
             className="text-sm px-5 py-2 border border-border text-warmgray hover:border-ink hover:text-ink transition-colors text-center"
           >
             Connect extension

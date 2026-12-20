@@ -20,6 +20,7 @@ function Resume() {
             Compare versions
           </button>
           <button
+            data-tour="create-base"
             onClick={() => navigate('/resume/editor')}
             className="text-sm px-4 py-2 border border-accent text-accent hover:bg-accent hover:text-paper transition-colors"
           >
@@ -30,6 +31,7 @@ function Resume() {
 
       {baseResume && (
         <div
+          data-tour="base-resume"
           onClick={() => navigate(`/resume/editor?id=${baseResume.id}`)}
           className="bg-card border border-border p-5 mb-6 cursor-pointer hover:border-ink hover:shadow-xs transition-all"
         >

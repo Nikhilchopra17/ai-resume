@@ -119,6 +119,7 @@ function ResumeList() {
 
           <button
             type="button"
+            data-tour="create-base"
             onClick={() => navigate(`/resume/edit?id=${baseResumeId}`)}
             className="text-xs sm:text-sm px-4 py-2 border border-accent bg-accent text-paper hover:opacity-90 transition-opacity cursor-pointer font-medium"
           >
